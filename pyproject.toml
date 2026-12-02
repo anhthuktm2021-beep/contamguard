@@ -12,3 +12,4 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: tests cần tải/chạy model thật"]
