@@ -23,7 +23,9 @@ class TransformersBackend:
         self.model.eval()  # chế độ suy luận
 
     @torch.no_grad()  # tắt gradient cho nhẹ và nhanh
-    def get_logprobs(self, text: str, add_bos: bool = True) -> TokenLogprobs:
+    def get_logprobs(
+        self, text: str, add_bos: bool = True, compute_stats: bool = False
+    ) -> TokenLogprobs:
         ids = self.tokenizer(text, return_tensors="pt").input_ids  # [1, n]
 
         if add_bos:
@@ -46,4 +48,18 @@ class TransformersBackend:
         token_lp = log_probs.gather(-1, targets.unsqueeze(-1)).squeeze(-1)  # [1, n-1]
 
         tokens = self.tokenizer.convert_ids_to_tokens(targets[0])
-        return TokenLogprobs(tokens=tokens, logprobs=token_lp[0].tolist())
+
+        mu = sigma = None
+        if compute_stats:
+            probs = log_probs.exp()  # [1, n-1, V]
+            mu_t = (probs * log_probs).sum(-1)  # E[log p]
+            second = (probs * log_probs**2).sum(-1)  # E[(log p)^2]
+            sigma_t = (second - mu_t**2).clamp(min=1e-12).sqrt()
+            mu, sigma = mu_t[0].tolist(), sigma_t[0].tolist()
+
+        return TokenLogprobs(
+            tokens=tokens,
+            logprobs=token_lp[0].tolist(),
+            mu=mu,
+            sigma=sigma,
+        )

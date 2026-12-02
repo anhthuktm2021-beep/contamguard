@@ -61,3 +61,21 @@ def test_pipeline_end_to_end(backend):
 
     value = score_text(TEXT, backend)
     assert value < 0  # log-prob luôn âm
+
+
+@pytest.mark.slow
+def test_stats_shapes_and_ranges(backend):
+    r = backend.get_logprobs(TEXT, compute_stats=True)
+    n = len(r.logprobs)
+    assert len(r.mu) == n and len(r.sigma) == n
+    assert all(m <= 0 for m in r.mu)  # E[log p] luôn <= 0
+    assert all(s > 0 for s in r.sigma)
+
+
+@pytest.mark.slow
+def test_min_k_plus_plus_end_to_end(backend):
+    from contamguard.scoring.basic import min_k_plus_plus
+
+    r = backend.get_logprobs(TEXT, compute_stats=True)
+    value = min_k_plus_plus(r.logprobs, r.mu, r.sigma)
+    assert isinstance(value, float)

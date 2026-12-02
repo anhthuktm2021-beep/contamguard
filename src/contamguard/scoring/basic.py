@@ -27,6 +27,22 @@ def min_k_prob(token_logprobs: list[float], k: float = 0.2) -> float:
     return sum(lowest) / len(lowest)
 
 
+def min_k_plus_plus(
+    token_logprobs: list[float],
+    mu: list[float],
+    sigma: list[float],
+    k: float = 0.2,
+) -> float:
+    """Min-K%++: chuẩn hóa log-prob theo phân phối từ vựng, rồi lấy Min-K%."""
+    if not (len(token_logprobs) == len(mu) == len(sigma)):
+        raise ValueError("logprobs, mu, sigma phải cùng độ dài")
+    if any(s <= 0 for s in sigma):
+        raise ValueError("sigma phải dương")
+
+    z = [(lp - m) / s for lp, m, s in zip(token_logprobs, mu, sigma)]
+    return min_k_prob(z, k)
+
+
 def score(token_logprobs: list[float]) -> float:
     # Hàm chấm điểm chuẩn của dự án. Hiện dùng mean log-prob.
     return mean_logprob(token_logprobs)

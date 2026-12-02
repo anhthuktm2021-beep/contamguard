@@ -1,6 +1,6 @@
 import pytest
 
-from contamguard.scoring.basic import mean_logprob, min_k_prob, score
+from contamguard.scoring.basic import mean_logprob, min_k_plus_plus, min_k_prob, score
 
 
 # ------------------------ test cho mean_logprob ---------------------------
@@ -53,3 +53,18 @@ def test_min_k_invalid_k_raises():
         min_k_prob([-1.0], k=0)
     with pytest.raises(ValueError):
         min_k_prob([-1.0], k=1.5)
+
+
+def test_min_k_plus_plus_basic():
+    # z = [(-1+1)/1, (-2+1)/2] = [0, -0.5]; k=0.5 -> lấy 1 token thấp nhất
+    assert min_k_plus_plus([-1.0, -2.0], [-1.0, -1.0], [1.0, 2.0], k=0.5) == -0.5
+
+
+def test_min_k_plus_plus_length_mismatch():
+    with pytest.raises(ValueError):
+        min_k_plus_plus([-1.0, -2.0], [-1.0], [1.0, 1.0])
+
+
+def test_min_k_plus_plus_bad_sigma():
+    with pytest.raises(ValueError):
+        min_k_plus_plus([-1.0], [-1.0], [0.0])
